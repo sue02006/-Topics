@@ -1,896 +1,1158 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>無痛分帳機 Pro | 支援多人共同代墊與最小轉帳演算法</title>
-<style>
-  :root {
-    --bg: #f6f3eb;
-    --card: #ffffff;
-    --primary: #5c6b3c;
-    --primary-dark: #434f2a;
-    --accent: #d97736;
-    --success: #2e7d32;
-    --danger: #c62828;
-    --text: #2a2c24;
-    --muted: #6e7166;
-    --border: #dfd9ca;
-  }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>日語五十音互動學習網（靜音友善版）</title>
+  <!-- 載入 Tailwind CSS 與 Google Fonts (Noto Sans TC & Noto Sans JP) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <style>
+    /* 全局字體與背景設定，還原截圖中的清爽柔和色調 */
+    body {
+      font-family: 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+      background-color: #F4F7F8;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
+    .jp-font {
+      font-family: 'Noto Sans JP', sans-serif;
+    }
 
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.55;
-  }
+    /* 主題深藍綠色 (#186A83) */
+    .bg-primary {
+      background-color: #186A83;
+    }
+    .bg-primary:hover {
+      background-color: #13566B;
+    }
+    .text-primary {
+      color: #186A83;
+    }
+    .border-primary {
+      border-color: #186A83;
+    }
 
-  header {
-    background: var(--card);
-    border-bottom: 1px solid var(--border);
-    padding: 14px 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
+    /* 題目區塊柔和淺藍底色 (#EBF3F5) */
+    .bg-prompt {
+      background-color: #EBF3F5;
+    }
 
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .badge {
-    background: var(--primary);
-    color: #fff;
-    font-weight: 800;
-    padding: 4px 10px;
-    border-radius: 6px;
-    font-size: 0.82rem;
-  }
-  h1 { margin: 0; font-size: 1.2rem; }
-  .subtitle { font-size: 0.82rem; color: var(--muted); }
+    /* 卡片與按鈕平滑過渡效果 */
+    .option-card {
+      transition: all 0.15s ease-in-out;
+    }
+    .option-card:active:not(:disabled) {
+      transform: scale(0.98);
+    }
 
-  .header-actions { display: flex; gap: 8px; }
-  .btn-ghost {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 6px 12px;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .btn-ghost:hover { background: #eae5d8; }
-
-  .container {
-    max-width: 1040px;
-    margin: 24px auto;
-    padding: 0 18px;
-    display: grid;
-    grid-template-columns: 1.1fr 0.9fr;
-    gap: 20px;
-  }
-  @media (max-width: 820px) { .container { grid-template-columns: 1fr; } }
-
-  .panel {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 22px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.03);
-    margin-bottom: 20px;
-  }
-
-  .section-title {
-    font-size: 1.02rem;
-    font-weight: 800;
-    margin: 0 0 14px 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .member-input-row {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  input[type="text"], input[type="number"] {
-    padding: 9px 12px;
-    border: 1.5px solid var(--border);
-    border-radius: 10px;
-    font-size: 0.95rem;
-    background: #fff;
-    color: var(--text);
-    outline: none;
-  }
-  input:focus { border-color: var(--primary); }
-
-  .btn {
-    background: var(--primary);
-    color: #fff;
-    border: none;
-    padding: 10px 16px;
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: 0.92rem;
-    cursor: pointer;
-    transition: background 0.2s;
-    white-space: nowrap;
-  }
-  .btn:hover { background: var(--primary-dark); }
-
-  .member-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip {
-    background: #eef1e6;
-    border: 1px solid #c8d1b5;
-    color: var(--primary-dark);
-    padding: 5px 12px;
-    border-radius: 20px;
-    font-size: 0.88rem;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .chip button {
-    background: none;
-    border: none;
-    color: var(--muted);
-    font-weight: 900;
-    cursor: pointer;
-    padding: 0 2px;
-  }
-  .chip button:hover { color: var(--danger); }
-
-  .form-grid {
-    display: grid;
-    grid-template-columns: 1.2fr 0.8fr;
-    gap: 10px;
-    margin-bottom: 12px;
-  }
-  @media (max-width: 500px) { .form-grid { grid-template-columns: 1fr; } }
-
-  /* 多人付款與分攤區塊 */
-  .split-box {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px 14px;
-    margin-bottom: 14px;
-  }
-  .split-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.85rem;
-    font-weight: 700;
-    margin-bottom: 8px;
-    color: var(--text);
-  }
-  .checkbox-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .check-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    background: #fff;
-    border: 1px solid var(--border);
-    padding: 5px 10px;
-    border-radius: 8px;
-    font-size: 0.88rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .check-pill input { accent-color: var(--primary); cursor: pointer; }
-
-  /* 多位付款人金額明細輸入列 */
-  .payer-detail-list {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px dashed var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .payer-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #fff;
-    padding: 6px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    font-size: 0.9rem;
-    font-weight: 700;
-  }
-  .payer-row input {
-    width: 115px;
-    padding: 5px 8px;
-    text-align: right;
-    font-weight: 800;
-    color: var(--primary);
-  }
-  .payer-status {
-    font-size: 0.8rem;
-    font-weight: 700;
-    margin-top: 6px;
-    text-align: right;
-  }
-
-  /* 消費明細列表 */
-  .expense-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    max-height: 360px;
-    overflow-y: auto;
-  }
-  .exp-item {
-    background: #faf8f3;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px 14px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-  .exp-title { font-weight: 800; font-size: 0.98rem; }
-  .exp-meta { font-size: 0.8rem; color: var(--muted); margin-top: 3px; line-height: 1.4; }
-  .exp-amount { font-weight: 900; font-size: 1.1rem; color: var(--primary); text-align: right; }
-  .del-btn {
-    background: none;
-    border: none;
-    color: #b0b3a8;
-    cursor: pointer;
-    font-size: 1rem;
-    padding: 4px;
-  }
-  .del-btn:hover { color: var(--danger); }
-
-  /* 右側結算區 */
-  .transfer-card {
-    background: linear-gradient(135deg, #eef2e6, #f8f6ef);
-    border: 1.5px solid #c5d1ae;
-    border-radius: 12px;
-    padding: 14px 16px;
-    margin-bottom: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .t-flow { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1rem; }
-  .t-arrow { color: var(--accent); font-weight: 900; }
-  .t-money {
-    background: var(--primary);
-    color: #fff;
-    padding: 5px 12px;
-    border-radius: 8px;
-    font-weight: 900;
-    font-size: 1.05rem;
-  }
-
-  .balance-row { margin-bottom: 10px; font-size: 0.88rem; }
-  .bal-top { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4px; }
-  .bal-track { height: 8px; background: #eae6db; border-radius: 4px; overflow: hidden; }
-  .bal-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
-
-  .btn-line {
-    width: 100%;
-    background: #06c755;
-    color: #fff;
-    border: none;
-    padding: 13px;
-    border-radius: 12px;
-    font-size: 1rem;
-    font-weight: 800;
-    cursor: pointer;
-    margin-top: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-  }
-  .btn-line:hover { background: #05b04b; }
-
-  .summary-strip {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-  .sum-box {
-    background: var(--bg);
-    padding: 12px;
-    border-radius: 10px;
-    text-align: center;
-    border: 1px solid var(--border);
-  }
-  .sum-box span { display: block; font-size: 0.78rem; color: var(--muted); }
-  .sum-box strong { font-size: 1.25rem; color: var(--text); }
-</style>
+    /* 五十音表格字卡點擊波紋與高亮 */
+    .kana-cell {
+      transition: transform 0.12s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .kana-cell:active {
+      transform: scale(0.95);
+    }
+    .kana-cell.speaking {
+      background-color: #EBF3F5;
+      border-color: #186A83;
+      box-shadow: 0 0 0 2px rgba(24, 106, 131, 0.25);
+    }
+  </style>
 </head>
-<body>
+<body class="min-h-screen py-4 px-3 sm:py-6 sm:px-6">
 
-<header>
-  <div class="brand">
-    <span class="badge">SMART SPLIT PRO</span>
-    <div>
-      <h1>合租／活動無痛分帳機</h1>
-      <div class="subtitle">支援「多人共同代墊」× 債務簡化最小轉帳演算法</div>
-    </div>
-  </div>
-  <div class="header-actions">
-    <button class="btn-ghost" onclick="loadDemoData()">📋 載入多人代墊範例</button>
-    <button class="btn-ghost" onclick="clearAllData()" style="color:var(--danger);">🗑️ 清空重置</button>
-  </div>
-</header>
+  <div class="max-w-4xl mx-auto space-y-4 sm:space-y-5">
+    
+    <!-- ==================== 上方控制面板卡片 ==================== -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 space-y-4">
+      
+      <!-- 第一列：三大功能分頁按鈕 -->
+      <nav class="grid grid-cols-3 gap-2 sm:gap-3" aria-label="學習模式切換">
+        <button id="tab-chart" onclick="switchTab('chart')"
+          class="tab-btn py-2.5 px-2 sm:px-4 rounded-xl border border-slate-300 bg-white text-slate-700 font-medium text-sm sm:text-base transition flex items-center justify-center gap-1.5 hover:bg-slate-50">
+          <span>① 五十音表</span>
+        </button>
+        <button id="tab-kana" onclick="switchTab('kana')"
+          class="tab-btn py-2.5 px-2 sm:px-4 rounded-xl border border-primary bg-primary text-white font-medium text-sm sm:text-base transition flex items-center justify-center gap-1.5 shadow-sm">
+          <span>② 假名四選一</span>
+        </button>
+        <button id="tab-vocab" onclick="switchTab('vocab')"
+          class="tab-btn py-2.5 px-2 sm:px-4 rounded-xl border border-slate-300 bg-white text-slate-700 font-medium text-sm sm:text-base transition flex items-center justify-center gap-1.5 hover:bg-slate-50">
+          <span>③ 詞彙四選一</span>
+        </button>
+      </nav>
 
-<div class="container">
-  <!-- 左側：成員管理與記帳區 -->
-  <div>
-    <!-- 1. 參與成員 -->
-    <div class="panel">
-      <div class="section-title">
-        <span>👥 第一步：設定分帳成員</span>
-        <span style="font-size:0.8rem; color:var(--muted);" id="memberCount">共 0 人</span>
-      </div>
-      <div class="member-input-row">
-        <input type="text" id="newMemberInput" placeholder="輸入名字（如：阿明、小美）" style="flex:1;" onkeypress="if(event.key==='Enter') addMember()">
-        <button class="btn" onclick="addMember()">+ 新增成員</button>
-      </div>
-      <div class="member-chips" id="memberChips"></div>
-    </div>
+      <!-- 第二列：模式一（五十音表）專屬控制列 -->
+      <div id="controls-chart" class="hidden flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <label for="chart-display-mode" class="text-sm font-medium text-slate-700">顯示字體</label>
+          <select id="chart-display-mode" onchange="renderChart()"
+            class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-primary">
+            <option value="both">平假名 ＋ 片假名</option>
+            <option value="hira">僅平假名</option>
+            <option value="kata">僅片假名</option>
+          </select>
 
-    <!-- 2. 新增一筆代墊消費（支援多人共同付款） -->
-    <div class="panel">
-      <div class="section-title"><span>🧾 第二步：新增代墊帳目</span></div>
-      <div class="form-grid">
-        <div>
-          <label style="font-size:0.82rem; font-weight:700; color:var(--muted);">消費項目</label>
-          <input type="text" id="expTitle" placeholder="例如：熱炒聚餐、合租電費" style="width:100%; margin-top:4px;">
+          <label for="chart-category" class="text-sm font-medium text-slate-700 ml-1">分類</label>
+          <select id="chart-category" onchange="renderChart()"
+            class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-primary">
+            <option value="seion">基本清音（46字）</option>
+            <option value="dakuon">濁音・半濁音（25字）</option>
+          </select>
         </div>
-        <div>
-          <label style="font-size:0.82rem; font-weight:700; color:var(--muted);">消費總金額（元）</label>
-          <input type="number" id="expAmount" placeholder="例如：1200" min="1" oninput="syncPayerAmounts()" style="width:100%; margin-top:4px;">
-        </div>
-      </div>
 
-      <!-- 多人付款勾選與金額輸入 -->
-      <div class="split-box" style="border-left: 4px solid var(--accent);">
-        <div class="split-header">
-          <span>💳 誰先付錢的？（可複選多人共同代墊）</span>
-          <span style="font-size:0.78rem; color:var(--accent);">勾選 2 人以上可自訂各自墊付金額</span>
-        </div>
-        <div class="checkbox-group" id="payerCheckboxes"></div>
-        <div class="payer-detail-list" id="payerDetailList"></div>
-        <div class="payer-status" id="payerStatusText"></div>
-      </div>
-
-      <!-- 分攤人勾選 -->
-      <div class="split-box" style="border-left: 4px solid var(--primary);">
-        <div class="split-header">
-          <span>🍽️ 這筆錢由誰共同分攤？（均分）</span>
-          <a href="javascript:void(0)" onclick="toggleAllSplitters()" style="color:var(--primary); text-decoration:none;">全選 / 取消</a>
-        </div>
-        <div class="checkbox-group" id="splitterCheckboxes"></div>
-      </div>
-
-      <button class="btn" style="width:100%; padding:12px;" onclick="addExpense()">➕ 加入這筆帳目</button>
-    </div>
-
-    <!-- 3. 帳目明細清單 -->
-    <div class="panel">
-      <div class="section-title">
-        <span>📜 已記錄帳目明細</span>
-        <span style="font-size:0.8rem; color:var(--muted);" id="expCount">0 筆</span>
-      </div>
-      <div class="expense-list" id="expenseList"></div>
-    </div>
-  </div>
-
-  <!-- 右側：演算法自動結算區 -->
-  <div>
-    <div class="panel" style="position: sticky; top: 20px;">
-      <div class="section-title">
-        <span>⚡ 最佳化轉帳建議（債務簡化）</span>
-        <span style="font-size:0.78rem; background:#eef1e6; color:var(--primary); padding:2px 8px; border-radius:6px;" id="txCountBadge">0 筆轉帳</span>
-      </div>
-
-      <div class="summary-strip">
-        <div class="sum-box">
-          <span>總支出金額</span>
-          <strong id="totalSpentDisplay">$0</strong>
-        </div>
-        <div class="sum-box">
-          <span>平均每人分攤</span>
-          <strong id="avgPerPersonDisplay">$0</strong>
+        <div class="text-xs text-slate-500 flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-lg">
+          <span>💡 靜音環境可直接對照羅馬拼音；點擊卡片可發音</span>
         </div>
       </div>
 
-      <div id="transfersArea"></div>
+      <!-- 第二列：模式二（假名四選一）專屬控制列 -->
+      <div id="controls-kana" class="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1 border-t border-slate-100">
+        <!-- 新增改良重點：出題方式（解決無聽力環境限制） -->
+        <div class="flex items-center gap-1.5">
+          <label for="kana-question-type" class="text-sm font-medium text-slate-700 whitespace-nowrap">題型</label>
+          <select id="kana-question-type" onchange="startKanaQuiz()"
+            class="rounded-xl border border-primary/50 bg-sky-50/40 px-2.5 py-1.5 text-sm font-medium text-slate-800 focus:outline-none focus:border-primary">
+            <option value="romaji-to-kana">看拼音選假名（靜音推薦）</option>
+            <option value="kana-pair">平片假名對照（靜音）</option>
+            <option value="audio-to-kana">聽發音選假名（原版）</option>
+          </select>
+        </div>
 
-      <button class="btn-line" onclick="copyLineSummary()" id="copyBtn">
-        <span>📋 一鍵複製 Line 群組結算明細</span>
-      </button>
+        <div id="kana-script-wrapper" class="flex items-center gap-1.5">
+          <label for="kana-script" class="text-sm font-medium text-slate-700 whitespace-nowrap">文字</label>
+          <select id="kana-script" onchange="startKanaQuiz()"
+            class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-primary">
+            <option value="hira">平假名</option>
+            <option value="kata">片假名</option>
+            <option value="mixed">混合</option>
+          </select>
+        </div>
 
-      <hr style="border:none; border-top:1px solid var(--border); margin:20px 0;">
+        <div class="flex items-center gap-1.5">
+          <label for="kana-range" class="text-sm font-medium text-slate-700 whitespace-nowrap">範圍</label>
+          <select id="kana-range" onchange="startKanaQuiz()"
+            class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-primary">
+            <option value="seion">基本清音（46字）</option>
+            <option value="dakuon">濁音・半濁音（25字）</option>
+            <option value="all">全部假名（71字）</option>
+          </select>
+        </div>
 
-      <div class="section-title" style="font-size:0.95rem;">
-        <span>📊 個人收支淨額（總代墊 － 總應付）</span>
+        <div class="flex items-center gap-1.5">
+          <label for="kana-count" class="text-sm font-medium text-slate-700 whitespace-nowrap">題數</label>
+          <select id="kana-count" onchange="startKanaQuiz()"
+            class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-primary">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="30">30</option>
+          </select>
+        </div>
+
+        <button onclick="startKanaQuiz()"
+          class="ml-auto sm:ml-1 bg-primary text-white text-sm font-medium px-4 py-1.5 rounded-xl shadow-sm transition cursor-pointer">
+          開始／重新開始
+        </button>
       </div>
-      <div id="balancesArea"></div>
-    </div>
-  </div>
-</div>
 
-<script>
-  let appData = {
-    members: ["阿明", "小美", "大華"],
-    expenses: []
-  };
+      <!-- 第二列：模式三（詞彙四選一）專屬控制列 -->
+      <div id="controls-vocab" class="hidden flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1 border-t border-slate-100">
+        <!-- 新增：詞彙主題分類篩選 -->
+        <div class="flex items-center gap-1.5">
+          <label for="vocab-category" class="text-sm font-medium text-slate-700 whitespace-nowrap">分類</label>
+          <select id="vocab-category" onchange="startVocabQuiz()"
+            class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-primary">
+            <option value="all">全部詞彙（85詞）</option>
+            <option value="greetings">日常問候與常用語</option>
+            <option value="food">飲食與點餐</option>
+            <option value="time">時間與數字</option>
+            <option value="travel">交通與旅遊</option>
+            <option value="life">生活與自然</option>
+          </select>
+        </div>
 
-  function saveState() {
-    localStorage.setItem("smart_split_data_v2", JSON.stringify(appData));
-  }
+        <div class="flex items-center gap-1.5">
+          <label for="vocab-question-type" class="text-sm font-medium text-slate-700 whitespace-nowrap">題型</label>
+          <select id="vocab-question-type" onchange="startVocabQuiz()"
+            class="rounded-xl border border-primary/50 bg-sky-50/40 px-2.5 py-1.5 text-sm font-medium text-slate-800 focus:outline-none focus:border-primary">
+            <option value="jp-to-zh">看日文詞彙選中文（靜音）</option>
+            <option value="zh-to-jp">看中文選日文詞彙（靜音）</option>
+          </select>
+        </div>
 
-  function loadState() {
-    const saved = localStorage.getItem("smart_split_data_v2");
-    if (saved) {
-      try {
-        appData = JSON.parse(saved);
-      } catch (e) {}
-    } else {
-      loadDemoData();
-    }
-  }
+        <div class="flex items-center gap-1.5">
+          <label for="vocab-hint-mode" class="text-sm font-medium text-slate-700 whitespace-nowrap">拼音標註</label>
+          <select id="vocab-hint-mode" onchange="startVocabQuiz()"
+            class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-primary">
+            <option value="show">顯示羅馬拼音</option>
+            <option value="hide">隱藏（進階挑戰）</option>
+          </select>
+        </div>
 
-  function loadDemoData() {
-    appData = {
-      members: ["阿明", "小美", "大華"],
-      expenses: [
-        {
-          id: 101,
-          title: "熱炒店聚餐（阿明先出800、小美湊400）",
-          amount: 1200,
-          payers: [
-            { name: "阿明", paid: 800 },
-            { name: "小美", paid: 400 }
-          ],
-          splitters: ["阿明", "小美", "大華"]
-        },
-        {
-          id: 102,
-          title: "續攤手搖飲（大華全額代墊）",
-          amount: 180,
-          payers: [
-            { name: "大華", paid: 180 }
-          ],
-          splitters: ["阿明", "小美", "大華"]
-        }
-      ]
-    };
-    saveState();
-    renderAll();
-  }
+        <div class="flex items-center gap-1.5">
+          <label for="vocab-count" class="text-sm font-medium text-slate-700 whitespace-nowrap">題數</label>
+          <select id="vocab-count" onchange="startVocabQuiz()"
+            class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-primary">
+            <option value="10" selected>10</option>
+            <option value="20">20</option>
+            <option value="30">30</option>
+          </select>
+        </div>
 
-  function clearAllData() {
-    if (!confirm("確定要清空所有成員與帳目紀錄嗎？")) return;
-    appData = { members: [], expenses: [] };
-    saveState();
-    renderAll();
-  }
+        <button onclick="startVocabQuiz()"
+          class="ml-auto sm:ml-1 bg-primary text-white text-sm font-medium px-4 py-1.5 rounded-xl shadow-sm transition cursor-pointer">
+          開始／重新開始
+        </button>
+      </div>
 
-  function addMember() {
-    const input = document.getElementById("newMemberInput");
-    const name = input.value.trim();
-    if (!name) return;
-    if (appData.members.includes(name)) {
-      alert("這個名字已經在名單裡囉！");
-      return;
-    }
-    appData.members.push(name);
-    input.value = "";
-    saveState();
-    renderAll();
-  }
+    </header>
 
-  function removeMember(name) {
-    const used = appData.expenses.some(e => {
-      const inPayers = e.payers ? e.payers.some(p => p.name === name) : e.payer === name;
-      return inPayers || e.splitters.includes(name);
-    });
-    if (used) {
-      alert(`「${name}」還有關聯的帳目紀錄，請先刪除相關帳目再移除成員！`);
-      return;
-    }
-    appData.members = appData.members.filter(m => m !== name);
-    saveState();
-    renderAll();
-  }
+    <!-- ==================== 主要內容卡片 ==================== -->
+    <main class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-6">
+      
+      <!-- 區塊 1：五十音表視圖 -->
+      <section id="view-chart" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h1 id="chart-title" class="text-lg sm:text-xl font-bold text-slate-800">模式一：五十音表（基本清音）</h1>
+          <span id="tts-status-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+            靜音友善模式就緒
+          </span>
+        </div>
 
-  // --- 多人代墊勾選與金額自動分配 ---
-  function onPayerCheckChange() {
-    const checkedPayers = Array.from(document.querySelectorAll(".payer-cb:checked")).map(cb => cb.value);
-    const detailList = document.getElementById("payerDetailList");
-    const total = parseFloat(document.getElementById("expAmount").value) || 0;
+        <!-- 五十音網格容器（5欄：あいうえお） -->
+        <div id="kana-chart-grid" class="grid grid-cols-5 gap-2 sm:gap-3">
+          <!-- 由 JS 動態生成 -->
+        </div>
+      </section>
 
-    if (checkedPayers.length === 0) {
-      detailList.innerHTML = "";
-      updatePayerValidation();
-      return;
-    }
-
-    const baseShare = checkedPayers.length > 0 ? Math.floor((total / checkedPayers.length) * 100) / 100 : 0;
-    let allocated = 0;
-
-    detailList.innerHTML = checkedPayers.map((name, idx) => {
-      let val = 0;
-      if (total > 0) {
-        if (idx === checkedPayers.length - 1) {
-          val = Math.round((total - allocated) * 100) / 100;
-        } else {
-          val = baseShare;
-          allocated += val;
-        }
-      }
-      return `
-        <div class="payer-row">
-          <span>💵 ${name} 實際代墊：</span>
-          <div>
-            <input type="number" class="payer-amt-input" data-name="${name}" value="${val || ''}" placeholder="0" min="0" oninput="updatePayerValidation()"> 元
+      <!-- 區塊 2 & 3：測驗視圖（假名四選一 & 詞彙四選一共用框架） -->
+      <section id="view-quiz" class="space-y-4 sm:space-y-5">
+        
+        <!-- 頂部標題與進度膠囊標籤 -->
+        <div class="flex items-center justify-between gap-2">
+          <h1 id="quiz-title" class="text-lg sm:text-xl font-bold text-slate-800">模式二：假名四選一</h1>
+          <div class="flex items-center gap-2">
+            <span id="quiz-progress-badge" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs sm:text-sm font-medium">
+              1 / 20 題
+            </span>
+            <span id="quiz-score-badge" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs sm:text-sm font-medium">
+              答對 0 題
+            </span>
           </div>
         </div>
-      `;
-    }).join("");
 
-    updatePayerValidation();
-  }
+        <!-- 測驗進行中容器 -->
+        <div id="quiz-active-area" class="space-y-4 sm:space-y-5">
+          
+          <!-- 題目提示框（淺藍底色 #EBF3F5） -->
+          <div class="bg-prompt rounded-2xl p-5 sm:p-7 text-center flex flex-col items-center justify-center min-h-[165px] sm:min-h-[185px] relative">
+            <p id="prompt-instruction" class="text-base sm:text-lg font-bold text-slate-800 mb-3">
+              看羅馬拼音，選出正確的假名
+            </p>
 
-  function syncPayerAmounts() {
-    const inputs = document.querySelectorAll(".payer-amt-input");
-    const total = parseFloat(document.getElementById("expAmount").value) || 0;
-    if (inputs.length === 1) {
-      inputs[0].value = total > 0 ? total : "";
-    }
-    updatePayerValidation();
-  }
+            <!-- 主要題目顯示區（可能是羅馬拼音、假名、詞彙或純發音按鈕） -->
+            <div id="prompt-main-display" class="my-1">
+              <!-- 由 JS 動態填入 -->
+            </div>
 
-  function updatePayerValidation() {
-    const total = parseFloat(document.getElementById("expAmount").value) || 0;
-    const inputs = Array.from(document.querySelectorAll(".payer-amt-input"));
-    const statusEl = document.getElementById("payerStatusText");
+            <!-- 輔助操作按鈕列（靜音拼音提示 / 選配發音播放） -->
+            <div id="prompt-actions" class="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <!-- 由 JS 動態填入 -->
+            </div>
 
-    if (inputs.length === 0) {
-      statusEl.innerHTML = `<span style="color:var(--danger);">請至少勾選 1 位付款人</span>`;
-      return;
-    }
+            <p id="prompt-subnote" class="text-xs text-slate-500 mt-3">
+              無需開啟聲音即可作答；需要時可點擊按鈕聆聽日語發音。
+            </p>
+          </div>
 
-    const sumPaid = inputs.reduce((acc, inp) => acc + (parseFloat(inp.value) || 0), 0);
-    const diff = Math.round((total - sumPaid) * 100) / 100;
+          <!-- 四選一作答網格 (2x2) -->
+          <div id="options-grid" class="grid grid-cols-2 gap-3 sm:gap-4">
+            <!-- 由 JS 動態生成 4 個選項卡片 -->
+          </div>
 
-    if (total <= 0) {
-      statusEl.innerHTML = `<span style="color:var(--muted);">請先在上方輸入消費總金額</span>`;
-    } else if (Math.abs(diff) < 0.01) {
-      statusEl.innerHTML = `<span style="color:var(--success);">✔ 代墊加總 $${sumPaid}，與總金額完全吻合！</span>`;
-    } else if (diff > 0) {
-      statusEl.innerHTML = `<span style="color:var(--danger);">⚠️ 目前代墊加總 $${sumPaid}，還少 $${diff}</span>`;
-    } else {
-      statusEl.innerHTML = `<span style="color:var(--danger);">⚠️ 目前代墊加總 $${sumPaid}，超出了 $${Math.abs(diff)}</span>`;
-    }
-  }
-
-  function toggleAllSplitters() {
-    const boxes = document.querySelectorAll(".splitter-cb");
-    const allChecked = Array.from(boxes).every(b => b.checked);
-    boxes.forEach(b => b.checked = !allChecked);
-  }
-
-  function addExpense() {
-    const title = document.getElementById("expTitle").value.trim() || "未命名消費";
-    const amount = parseFloat(document.getElementById("expAmount").value);
-    const payerInputs = Array.from(document.querySelectorAll(".payer-amt-input"));
-    const splitters = Array.from(document.querySelectorAll(".splitter-cb:checked")).map(cb => cb.value);
-
-    if (appData.members.length < 2) {
-      alert("請至少新增 2 位分帳成員！");
-      return;
-    }
-    if (isNaN(amount) || amount <= 0) {
-      alert("請輸入正確的消費總金額！");
-      return;
-    }
-    if (payerInputs.length === 0) {
-      alert("請至少勾選 1 位先付錢的人！");
-      return;
-    }
-
-    const payers = payerInputs.map(inp => ({
-      name: inp.dataset.name,
-      paid: parseFloat(inp.value) || 0
-    })).filter(p => p.paid > 0);
-
-    const sumPaid = payers.reduce((acc, p) => acc + p.paid, 0);
-    if (Math.abs(amount - sumPaid) >= 0.5) {
-      alert(`每位付款人代墊的總和（$${sumPaid}）必須等於消費總金額（$${amount}）喔！`);
-      return;
-    }
-
-    if (splitters.length === 0) {
-      alert("請至少勾選 1 位分攤這筆錢的人！");
-      return;
-    }
-
-    appData.expenses.unshift({
-      id: Date.now(),
-      title,
-      amount,
-      payers,
-      splitters
-    });
-
-    document.getElementById("expTitle").value = "";
-    document.getElementById("expAmount").value = "";
-    saveState();
-    renderAll();
-  }
-
-  function deleteExpense(id) {
-    appData.expenses = appData.expenses.filter(e => e.id !== id);
-    saveState();
-    renderAll();
-  }
-
-  // --- 核心演算法：支援多人代墊的債務簡化 ---
-  function calculateSettlement() {
-    const net = {};
-    appData.members.forEach(m => net[m] = 0);
-
-    let totalSpent = 0;
-    appData.expenses.forEach(exp => {
-      totalSpent += exp.amount;
-
-      if (exp.payers && Array.isArray(exp.payers)) {
-        exp.payers.forEach(p => {
-          if (net[p.name] !== undefined) net[p.name] += p.paid;
-        });
-      } else if (exp.payer && net[exp.payer] !== undefined) {
-        net[exp.payer] += exp.amount;
-      }
-
-      const share = exp.amount / exp.splitters.length;
-      exp.splitters.forEach(person => {
-        if (net[person] !== undefined) {
-          net[person] -= share;
-        }
-      });
-    });
-
-    let debtors = [];
-    let creditors = [];
-
-    Object.entries(net).forEach(([person, val]) => {
-      const rounded = Math.round(val);
-      if (rounded < -1) debtors.push({ person, amount: -rounded });
-      else if (rounded > 1) creditors.push({ person, amount: rounded });
-    });
-
-    let transfers = [];
-    while (debtors.length > 0 && creditors.length > 0) {
-      debtors.sort((a, b) => b.amount - a.amount);
-      creditors.sort((a, b) => b.amount - a.amount);
-
-      const d = debtors[0];
-      const c = creditors[0];
-      const settleAmount = Math.min(d.amount, c.amount);
-
-      transfers.push({
-        from: d.person,
-        to: c.person,
-        amount: Math.round(settleAmount)
-      });
-
-      d.amount -= settleAmount;
-      c.amount -= settleAmount;
-
-      if (d.amount <= 1) debtors.shift();
-      if (c.amount <= 1) creditors.shift();
-    }
-
-    return { net, transfers, totalSpent };
-  }
-
-  function renderAll() {
-    document.getElementById("memberCount").innerText = `共 ${appData.members.length} 人`;
-    document.getElementById("memberChips").innerHTML = appData.members.map(m => `
-      <span class="chip">${m} <button onclick="removeMember('${m}')" title="移除">×</button></span>
-    `).join("");
-
-    document.getElementById("payerCheckboxes").innerHTML = appData.members.map((m, idx) => `
-      <label class="check-pill">
-        <input type="checkbox" class="payer-cb" value="${m}" ${idx === 0 ? "checked" : ""} onchange="onPayerCheckChange()"> ${m}
-      </label>
-    `).join("");
-    onPayerCheckChange();
-
-    document.getElementById("splitterCheckboxes").innerHTML = appData.members.map(m => `
-      <label class="check-pill">
-        <input type="checkbox" class="splitter-cb" value="${m}" checked> ${m}
-      </label>
-    `).join("");
-
-    document.getElementById("expCount").innerText = `${appData.expenses.length} 筆`;
-    const expList = document.getElementById("expenseList");
-    if (appData.expenses.length === 0) {
-      expList.innerHTML = `<div style="text-align:center; color:var(--muted); padding:20px; font-size:0.88rem;">目前還沒有任何消費紀錄，快在上方新增一筆吧！</div>`;
-    } else {
-      expList.innerHTML = appData.expenses.map(e => {
-        const perPerson = Math.round(e.amount / e.splitters.length);
-        const payerText = e.payers
-          ? e.payers.map(p => `${p.name}出$${p.paid}`).join(" + ")
-          : `${e.payer}先付`;
-        return `
-          <div class="exp-item">
-            <div>
-              <div class="exp-title">${e.title}</div>
-              <div class="exp-meta">
-                💳 付款：<strong>${payerText}</strong><br>
-                🍽️ 分攤 (${e.splitters.length}人)：${e.splitters.join("、")}（約 $${perPerson}/人）
+          <!-- 作答後的即時解析與下一題控制列 -->
+          <div id="feedback-bar" class="hidden rounded-xl p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 border">
+            <div class="flex items-center gap-2.5">
+              <span id="feedback-icon" class="text-xl"></span>
+              <div>
+                <p id="feedback-text" class="font-bold text-sm sm:text-base"></p>
+                <p id="feedback-detail" class="text-xs sm:text-sm opacity-90"></p>
               </div>
             </div>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <div class="exp-amount">$${e.amount.toLocaleString()}</div>
-              <button class="del-btn" onclick="deleteExpense(${e.id})" title="刪除此筆">✕</button>
+            <button id="next-question-btn" onclick="nextQuestion()"
+              class="bg-primary text-white text-sm font-medium px-4 py-2 rounded-xl shadow-sm transition cursor-pointer ml-auto">
+              下一題 ➔
+            </button>
+          </div>
+
+        </div>
+
+        <!-- 測驗結束結算畫面 -->
+        <div id="quiz-result-area" class="hidden space-y-5 py-2">
+          <div class="bg-prompt rounded-2xl p-6 text-center space-y-2">
+            <p class="text-sm font-medium text-primary">測驗完成！</p>
+            <h2 id="result-score-text" class="text-3xl sm:text-4xl font-bold text-slate-800">18 / 20 題</h2>
+            <p id="result-accuracy-text" class="text-sm sm:text-base text-slate-600">正確率 90% — 表現非常棒！</p>
+            <div class="pt-3">
+              <button onclick="restartCurrentQuiz()"
+                class="bg-primary text-white font-medium px-6 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+                🔄 再測驗一次
+              </button>
             </div>
           </div>
-        `;
-      }).join("");
-    }
 
-    const { net, transfers, totalSpent } = calculateSettlement();
-    document.getElementById("totalSpentDisplay").innerText = `$${totalSpent.toLocaleString()}`;
-    const avg = appData.members.length ? Math.round(totalSpent / appData.members.length) : 0;
-    document.getElementById("avgPerPersonDisplay").innerText = `$${avg.toLocaleString()}`;
-    document.getElementById("txCountBadge").innerText = `${transfers.length} 筆轉帳即可結清`;
-
-    const txArea = document.getElementById("transfersArea");
-    if (transfers.length === 0) {
-      txArea.innerHTML = `<div style="text-align:center; color:var(--muted); padding:20px; font-size:0.9rem;">✨ 目前帳目已完全平衡，不需要任何人轉帳！</div>`;
-    } else {
-      txArea.innerHTML = transfers.map(t => `
-        <div class="transfer-card">
-          <div class="t-flow">
-            <span>${t.from}</span>
-            <span class="t-arrow">➔ 轉給 ➔</span>
-            <span>${t.to}</span>
-          </div>
-          <div class="t-money">$${t.amount.toLocaleString()}</div>
-        </div>
-      `).join("");
-    }
-
-    const balArea = document.getElementById("balancesArea");
-    const maxAbs = Math.max(100, ...Object.values(net).map(v => Math.abs(v)));
-    balArea.innerHTML = appData.members.map(m => {
-      const val = Math.round(net[m] || 0);
-      const pct = Math.min(100, (Math.abs(val) / maxAbs) * 100);
-      const isPos = val >= 0;
-      const color = val === 0 ? "var(--muted)" : (isPos ? "var(--success)" : "var(--danger)");
-      const label = val === 0 ? "已結清 $0" : (isPos ? `應收回 +$${val.toLocaleString()}` : `應支付 -$${Math.abs(val).toLocaleString()}`);
-
-      return `
-        <div class="balance-row">
-          <div class="bal-top">
-            <span>${m}</span>
-            <span style="color:${color};">${label}</span>
-          </div>
-          <div class="bal-track">
-            <div class="bal-fill" style="width:${pct}%; background:${color};"></div>
+          <!-- 錯題複習清單 -->
+          <div id="wrong-answers-section" class="space-y-3">
+            <h3 class="text-base font-bold text-slate-800 flex items-center gap-1.5">
+              <span>📝 本次錯題複習（點擊可聽發音）</span>
+            </h3>
+            <div id="wrong-answers-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <!-- 由 JS 動態生成 -->
+            </div>
           </div>
         </div>
-      `;
-    }).join("");
-  }
 
-  // --- 雙重保險複製機制（支援手機與本機離線開啟） ---
-  function fallbackCopyText(text) {
-    const textArea = document.createElement("textarea");
-    textArea.value = text;
-    textArea.style.position = "fixed";
-    textArea.style.top = "0";
-    textArea.style.left = "0";
-    textArea.style.opacity = "0";
-    document.body.appendChild(textArea);
-    textArea.focus();
-    textArea.select();
-    let successful = false;
-    try {
-      successful = document.execCommand("copy");
-    } catch (err) {
-      successful = false;
-    }
-    document.body.removeChild(textArea);
-    return successful;
-  }
+      </section>
 
-  function showCopyFeedback(btn, success, fullText) {
-    if (success) {
-      btn.innerHTML = `<span>✔ 已成功複製！快去 Line 群組貼上吧</span>`;
-      btn.style.background = "#2e7d32";
-      setTimeout(() => {
-        btn.innerHTML = `<span>📋 一鍵複製 Line 群組結算明細</span>`;
-        btn.style.background = "#06c755";
-      }, 2500);
-    } else {
-      let fallbackBox = document.getElementById("manualCopyBox");
-      if (!fallbackBox) {
-        fallbackBox = document.createElement("textarea");
-        fallbackBox.id = "manualCopyBox";
-        fallbackBox.style.cssText = "width:100%; height:130px; margin-top:10px; padding:10px; border-radius:8px; border:1.5px solid var(--primary); font-size:0.85rem;";
-        btn.parentNode.insertBefore(fallbackBox, btn.nextSibling);
-      }
-      fallbackBox.value = fullText;
-      fallbackBox.focus();
-      fallbackBox.select();
-      alert("您的瀏覽器限制自動寫入剪貼簿，已在下方展開明細並全選，請直接長按複製！");
-    }
-  }
+    </main>
 
-  function copyLineSummary() {
-    const { transfers, totalSpent } = calculateSettlement();
-    if (appData.expenses.length === 0) {
-      alert("目前沒有帳目可以複製喔！");
-      return;
-    }
+    <!-- 頁尾說明 -->
+    <footer class="text-center text-xs text-slate-400 pb-4">
+      期中網頁設計專案 ・ 支援純視覺靜音學習與瀏覽器日語語音合成
+    </footer>
 
-    let lines = [
-      `📊 【無痛分帳結算明細】`,
-      `💰 總支出：$${totalSpent.toLocaleString()}（共 ${appData.expenses.length} 筆）`,
-      `--------------------`,
-      `⚡ 最佳化轉帳方式（只需 ${transfers.length} 筆）：`
+  </div>
+
+  <!-- ==================== JavaScript 資料庫與互動邏輯 ==================== -->
+  <script>
+    /**
+     * 1. 五十音完整資料庫（清音 46 字 + 濁音/半濁音 25 字）
+     */
+    const KANA_DATA = [
+      // 清音 - あ行
+      { hira: 'あ', kata: 'ア', romaji: 'a', type: 'seion', row: 0, col: 0 },
+      { hira: 'い', kata: 'イ', romaji: 'i', type: 'seion', row: 0, col: 1 },
+      { hira: 'う', kata: 'ウ', romaji: 'u', type: 'seion', row: 0, col: 2 },
+      { hira: 'え', kata: 'エ', romaji: 'e', type: 'seion', row: 0, col: 3 },
+      { hira: 'お', kata: 'オ', romaji: 'o', type: 'seion', row: 0, col: 4 },
+      // 清音 - か行
+      { hira: 'か', kata: 'カ', romaji: 'ka', type: 'seion', row: 1, col: 0 },
+      { hira: 'き', kata: 'キ', romaji: 'ki', type: 'seion', row: 1, col: 1 },
+      { hira: 'く', kata: 'ク', romaji: 'ku', type: 'seion', row: 1, col: 2 },
+      { hira: 'け', kata: 'ケ', romaji: 'ke', type: 'seion', row: 1, col: 3 },
+      { hira: 'こ', kata: 'コ', romaji: 'ko', type: 'seion', row: 1, col: 4 },
+      // 清音 - さ行
+      { hira: 'さ', kata: 'サ', romaji: 'sa', type: 'seion', row: 2, col: 0 },
+      { hira: 'し', kata: 'シ', romaji: 'shi', type: 'seion', row: 2, col: 1 },
+      { hira: 'す', kata: 'ス', romaji: 'su', type: 'seion', row: 2, col: 2 },
+      { hira: 'せ', kata: 'セ', romaji: 'se', type: 'seion', row: 2, col: 3 },
+      { hira: 'そ', kata: 'ソ', romaji: 'so', type: 'seion', row: 2, col: 4 },
+      // 清音 - た行
+      { hira: 'た', kata: 'タ', romaji: 'ta', type: 'seion', row: 3, col: 0 },
+      { hira: 'ち', kata: 'チ', romaji: 'chi', type: 'seion', row: 3, col: 1 },
+      { hira: 'つ', kata: 'ツ', romaji: 'tsu', type: 'seion', row: 3, col: 2 },
+      { hira: 'て', kata: 'テ', romaji: 'te', type: 'seion', row: 3, col: 3 },
+      { hira: 'と', kata: 'ト', romaji: 'to', type: 'seion', row: 3, col: 4 },
+      // 清音 - な行
+      { hira: 'な', kata: 'ナ', romaji: 'na', type: 'seion', row: 4, col: 0 },
+      { hira: 'に', kata: 'ニ', romaji: 'ni', type: 'seion', row: 4, col: 1 },
+      { hira: 'ぬ', kata: 'ヌ', romaji: 'nu', type: 'seion', row: 4, col: 2 },
+      { hira: 'ね', kata: 'ネ', romaji: 'ne', type: 'seion', row: 4, col: 3 },
+      { hira: 'の', kata: 'ノ', romaji: 'no', type: 'seion', row: 4, col: 4 },
+      // 清音 - は行
+      { hira: 'は', kata: 'ハ', romaji: 'ha', type: 'seion', row: 5, col: 0 },
+      { hira: 'ひ', kata: 'ヒ', romaji: 'hi', type: 'seion', row: 5, col: 1 },
+      { hira: 'ふ', kata: 'フ', romaji: 'fu', type: 'seion', row: 5, col: 2 },
+      { hira: 'へ', kata: 'ヘ', romaji: 'he', type: 'seion', row: 5, col: 3 },
+      { hira: 'ほ', kata: 'ホ', romaji: 'ho', type: 'seion', row: 5, col: 4 },
+      // 清音 - ま行
+      { hira: 'ま', kata: 'マ', romaji: 'ma', type: 'seion', row: 6, col: 0 },
+      { hira: 'み', kata: 'ミ', romaji: 'mi', type: 'seion', row: 6, col: 1 },
+      { hira: 'む', kata: 'ム', romaji: 'mu', type: 'seion', row: 6, col: 2 },
+      { hira: 'め', kata: 'メ', romaji: 'me', type: 'seion', row: 6, col: 3 },
+      { hira: 'も', kata: 'モ', romaji: 'mo', type: 'seion', row: 6, col: 4 },
+      // 清音 - や行
+      { hira: 'や', kata: 'ヤ', romaji: 'ya', type: 'seion', row: 7, col: 0 },
+      { hira: 'ゆ', kata: 'ユ', romaji: 'yu', type: 'seion', row: 7, col: 2 },
+      { hira: 'よ', kata: 'ヨ', romaji: 'yo', type: 'seion', row: 7, col: 4 },
+      // 清音 - ら行
+      { hira: 'ら', kata: 'ラ', romaji: 'ra', type: 'seion', row: 8, col: 0 },
+      { hira: 'り', kata: 'リ', romaji: 'ri', type: 'seion', row: 8, col: 1 },
+      { hira: 'る', kata: 'ル', romaji: 'ru', type: 'seion', row: 8, col: 2 },
+      { hira: 'れ', kata: 'レ', romaji: 're', type: 'seion', row: 8, col: 3 },
+      { hira: 'ろ', kata: 'ロ', romaji: 'ro', type: 'seion', row: 8, col: 4 },
+      // 清音 - わ行 & ん
+      { hira: 'わ', kata: 'ワ', romaji: 'wa', type: 'seion', row: 9, col: 0 },
+      { hira: 'を', kata: 'ヲ', romaji: 'wo', type: 'seion', row: 9, col: 4 },
+      { hira: 'ん', kata: 'ン', romaji: 'n', type: 'seion', row: 10, col: 0 },
+
+      // 濁音 - が行
+      { hira: 'が', kata: 'ガ', romaji: 'ga', type: 'dakuon', row: 0, col: 0 },
+      { hira: 'ぎ', kata: 'ギ', romaji: 'gi', type: 'dakuon', row: 0, col: 1 },
+      { hira: 'ぐ', kata: 'グ', romaji: 'gu', type: 'dakuon', row: 0, col: 2 },
+      { hira: 'げ', kata: 'ゲ', romaji: 'ge', type: 'dakuon', row: 0, col: 3 },
+      { hira: 'ご', kata: 'ゴ', romaji: 'go', type: 'dakuon', row: 0, col: 4 },
+      // 濁音 - ざ行
+      { hira: 'ざ', kata: 'ザ', romaji: 'za', type: 'dakuon', row: 1, col: 0 },
+      { hira: 'じ', kata: 'ジ', romaji: 'ji', type: 'dakuon', row: 1, col: 1 },
+      { hira: 'ず', kata: 'ズ', romaji: 'zu', type: 'dakuon', row: 1, col: 2 },
+      { hira: 'ぜ', kata: 'ゼ', romaji: 'ze', type: 'dakuon', row: 1, col: 3 },
+      { hira: 'ぞ', kata: 'ゾ', romaji: 'zo', type: 'dakuon', row: 1, col: 4 },
+      // 濁音 - だ行
+      { hira: 'だ', kata: 'ダ', romaji: 'da', type: 'dakuon', row: 2, col: 0 },
+      { hira: 'ぢ', kata: 'ヂ', romaji: 'ji', type: 'dakuon', row: 2, col: 1 },
+      { hira: 'づ', kata: 'ヅ', romaji: 'zu', type: 'dakuon', row: 2, col: 2 },
+      { hira: 'で', kata: 'デ', romaji: 'de', type: 'dakuon', row: 2, col: 3 },
+      { hira: 'ど', kata: 'ド', romaji: 'do', type: 'dakuon', row: 2, col: 4 },
+      // 濁音 - ば行
+      { hira: 'ば', kata: 'バ', romaji: 'ba', type: 'dakuon', row: 3, col: 0 },
+      { hira: 'び', kata: 'ビ', romaji: 'bi', type: 'dakuon', row: 3, col: 1 },
+      { hira: 'ぶ', kata: 'ブ', romaji: 'bu', type: 'dakuon', row: 3, col: 2 },
+      { hira: 'べ', kata: 'ベ', romaji: 'be', type: 'dakuon', row: 3, col: 3 },
+      { hira: 'ぼ', kata: 'ボ', romaji: 'bo', type: 'dakuon', row: 3, col: 4 },
+      // 半濁音 - ぱ行
+      { hira: 'ぱ', kata: 'パ', romaji: 'pa', type: 'dakuon', row: 4, col: 0 },
+      { hira: 'ぴ', kata: 'ピ', romaji: 'pi', type: 'dakuon', row: 4, col: 1 },
+      { hira: 'ぷ', kata: 'プ', romaji: 'pu', type: 'dakuon', row: 4, col: 2 },
+      { hira: 'ぺ', kata: 'ペ', romaji: 'pe', type: 'dakuon', row: 4, col: 3 },
+      { hira: 'ぽ', kata: 'ポ', romaji: 'po', type: 'dakuon', row: 4, col: 4 }
     ];
 
-    if (transfers.length === 0) {
-      lines.push(`✅ 大家已平手，免轉帳！`);
-    } else {
-      transfers.forEach((t, i) => {
-        lines.push(`${i + 1}. ${t.from} ➔ 轉給 ${t.to}：$${t.amount.toLocaleString()}`);
+    /**
+     * 2. 初學者常見日語詞彙庫（模式三：詞彙四選一，共 86 詞，分 5 大主題）
+     */
+    const VOCAB_DATA = [
+      // --- 日常問候與常用語 (greetings: 17詞) ---
+      { jp: 'おはよう', romaji: 'ohayou', zh: '早安', category: 'greetings' },
+      { jp: 'こんにちは', romaji: 'konnichiwa', zh: '你好（午安）', category: 'greetings' },
+      { jp: 'こんばんは', romaji: 'konbanwa', zh: '晚安（晚上見面問候）', category: 'greetings' },
+      { jp: 'おやすみなさい', romaji: 'oyasuminasai', zh: '晚安（睡前道別）', category: 'greetings' },
+      { jp: 'さようなら', romaji: 'sayounara', zh: '再見', category: 'greetings' },
+      { jp: 'ありがとう', romaji: 'arigatou', zh: '謝謝', category: 'greetings' },
+      { jp: 'すみません', romaji: 'sumimasen', zh: '不好意思／對不起', category: 'greetings' },
+      { jp: 'ごめんなさい', romaji: 'gomennasai', zh: '對不起（誠懇道歉）', category: 'greetings' },
+      { jp: 'はい', romaji: 'hai', zh: '是／好的', category: 'greetings' },
+      { jp: 'いいえ', romaji: 'iie', zh: '不是／不客氣', category: 'greetings' },
+      { jp: 'おねがいします', romaji: 'onegaishimasu', zh: '拜託您了／請給我', category: 'greetings' },
+      { jp: 'いただきます', romaji: 'itadakimasu', zh: '我要開動了', category: 'greetings' },
+      { jp: 'ごちそうさま', romaji: 'gochisousama', zh: '謝謝招待（飯後）', category: 'greetings' },
+      { jp: 'ただいま', romaji: 'tadaima', zh: '我回來了', category: 'greetings' },
+      { jp: 'おかえり', romaji: 'okaeri', zh: '歡迎回來', category: 'greetings' },
+      { jp: 'だいじょうぶ', romaji: 'daijoubu', zh: '沒關係／不要緊', category: 'greetings' },
+      { jp: 'はじめまして', romaji: 'hajimemashite', zh: '初次見面', category: 'greetings' },
+
+      // --- 飲食與點餐 (food: 18詞) ---
+      { jp: 'みず', romaji: 'mizu', zh: '水', category: 'food' },
+      { jp: 'おちゃ', romaji: 'ocha', zh: '茶', category: 'food' },
+      { jp: 'コーヒー', romaji: 'koohii', zh: '咖啡', category: 'food' },
+      { jp: 'ぎゅうにゅう', romaji: 'gyuunyuu', zh: '牛奶', category: 'food' },
+      { jp: 'ごはん', romaji: 'gohan', zh: '白飯／餐點', category: 'food' },
+      { jp: 'パン', romaji: 'pan', zh: '麵包', category: 'food' },
+      { jp: 'ラーメン', romaji: 'raamen', zh: '拉麵', category: 'food' },
+      { jp: 'すし', romaji: 'sushi', zh: '壽司', category: 'food' },
+      { jp: 'にく', romaji: 'niku', zh: '肉類', category: 'food' },
+      { jp: 'さかな', romaji: 'sakana', zh: '魚', category: 'food' },
+      { jp: 'やさい', romaji: 'yasai', zh: '蔬菜', category: 'food' },
+      { jp: 'くだもの', romaji: 'kudamono', zh: '水果', category: 'food' },
+      { jp: 'りんご', romaji: 'ringo', zh: '蘋果', category: 'food' },
+      { jp: 'たまご', romaji: 'tamago', zh: '雞蛋', category: 'food' },
+      { jp: 'あまい', romaji: 'amai', zh: '甜的', category: 'food' },
+      { jp: 'からい', romaji: 'karai', zh: '辣的', category: 'food' },
+      { jp: 'おいしい', romaji: 'oishii', zh: '好吃／美味', category: 'food' },
+      { jp: 'おかいけい', romaji: 'okaikei', zh: '結帳／買單', category: 'food' },
+
+      // --- 時間與數字 (time: 17詞) ---
+      { jp: 'きょう', romaji: 'kyou', zh: '今天', category: 'time' },
+      { jp: 'あした', romaji: 'ashita', zh: '明天', category: 'time' },
+      { jp: 'きのう', romaji: 'kinou', zh: '昨天', category: 'time' },
+      { jp: 'いま', romaji: 'ima', zh: '現在', category: 'time' },
+      { jp: 'あさ', romaji: 'asa', zh: '早上', category: 'time' },
+      { jp: 'ひる', romaji: 'hiru', zh: '中午／白天', category: 'time' },
+      { jp: 'よる', romaji: 'yoru', zh: '晚上／夜晚', category: 'time' },
+      { jp: 'まいにち', romaji: 'mainichi', zh: '每天', category: 'time' },
+      { jp: 'じかん', romaji: 'jikan', zh: '時間', category: 'time' },
+      { jp: 'いち', romaji: 'ichi', zh: '數字 一 (1)', category: 'time' },
+      { jp: 'に', romaji: 'ni', zh: '數字 二 (2)', category: 'time' },
+      { jp: 'さん', romaji: 'san', zh: '數字 三 (3)', category: 'time' },
+      { jp: 'よん', romaji: 'yon', zh: '數字 四 (4)', category: 'time' },
+      { jp: 'ご', romaji: 'go', zh: '數字 五 (5)', category: 'time' },
+      { jp: 'じゅう', romaji: 'juu', zh: '數字 十 (10)', category: 'time' },
+      { jp: 'ひゃく', romaji: 'hyaku', zh: '數字 百 (100)', category: 'time' },
+      { jp: 'せん', romaji: 'sen', zh: '數字 千 (1000)', category: 'time' },
+
+      // --- 交通與旅遊 (travel: 16詞) ---
+      { jp: 'えき', romaji: 'eki', zh: '車站', category: 'travel' },
+      { jp: 'でんしゃ', romaji: 'densha', zh: '電車', category: 'travel' },
+      { jp: 'バス', romaji: 'basu', zh: '公車／巴士', category: 'travel' },
+      { jp: 'くるま', romaji: 'kuruma', zh: '汽車', category: 'travel' },
+      { jp: 'くうこう', romaji: 'kuukou', zh: '機場', category: 'travel' },
+      { jp: 'ホテル', romaji: 'hoteru', zh: '飯店／旅館', category: 'travel' },
+      { jp: 'びょういん', romaji: 'byouin', zh: '醫院', category: 'travel' },
+      { jp: 'がっこう', romaji: 'gakkou', zh: '學校', category: 'travel' },
+      { jp: 'コンビニ', romaji: 'konbini', zh: '便利商店', category: 'travel' },
+      { jp: 'トイレ', romaji: 'toire', zh: '廁所／洗手間', category: 'travel' },
+      { jp: 'ちず', romaji: 'chizu', zh: '地圖', category: 'travel' },
+      { jp: 'きっぷ', romaji: 'kippu', zh: '車票／門票', category: 'travel' },
+      { jp: 'みぎ', romaji: 'migi', zh: '右邊', category: 'travel' },
+      { jp: 'ひだり', romaji: 'hidari', zh: '左邊', category: 'travel' },
+      { jp: 'いりぐち', romaji: 'iriguchi', zh: '入口', category: 'travel' },
+      { jp: 'でぐち', romaji: 'deguchi', zh: '出口', category: 'travel' },
+
+      // --- 生活與自然 (life: 18詞) ---
+      { jp: 'ひと', romaji: 'hito', zh: '人', category: 'life' },
+      { jp: 'ともだち', romaji: 'tomodachi', zh: '朋友', category: 'life' },
+      { jp: 'かぞく', romaji: 'kazoku', zh: '家人', category: 'life' },
+      { jp: 'せんせい', romaji: 'sensei', zh: '老師', category: 'life' },
+      { jp: 'がくせい', romaji: 'gakusei', zh: '學生', category: 'life' },
+      { jp: 'ほん', romaji: 'hon', zh: '書本', category: 'life' },
+      { jp: 'けいたい', romaji: 'keitai', zh: '手機', category: 'life' },
+      { jp: 'おかね', romaji: 'okane', zh: '金錢', category: 'life' },
+      { jp: 'かさ', romaji: 'kasa', zh: '雨傘', category: 'life' },
+      { jp: 'とけい', romaji: 'tokei', zh: '時鐘／手錶', category: 'life' },
+      { jp: 'てんき', romaji: 'tenki', zh: '天氣', category: 'life' },
+      { jp: 'あめ', romaji: 'ame', zh: '下雨／雨水', category: 'life' },
+      { jp: 'ゆき', romaji: 'yuki', zh: '雪', category: 'life' },
+      { jp: 'やま', romaji: 'yama', zh: '山', category: 'life' },
+      { jp: 'うみ', romaji: 'umi', zh: '大海', category: 'life' },
+      { jp: 'さくら', romaji: 'sakura', zh: '櫻花', category: 'life' },
+      { jp: 'ねこ', romaji: 'neko', zh: '貓咪', category: 'life' },
+      { jp: 'いぬ', romaji: 'inu', zh: '小狗', category: 'life' }
+    ];
+
+    /**
+     * 3. 應用程式狀態管理
+     */
+    const state = {
+      activeTab: 'kana', // 'chart' | 'kana' | 'vocab'
+      quizMode: 'kana',  // 'kana' | 'vocab'
+      questions: [],
+      currentIndex: 0,
+      score: 0,
+      answered: false,
+      wrongList: [],
+      autoNextTimer: null
+    };
+
+    /**
+     * 4. 安全的日語語音播放函式 (Web Speech API)
+     * 即使裝置沒有安裝日語語音包，也不會報錯或阻礙流程
+     */
+    function speakJapanese(text) {
+      try {
+        if (!('speechSynthesis' in window)) {
+          updateTtsBadge('此瀏覽器不支援語音（不影響靜音練習）');
+          return;
+        }
+        window.speechSynthesis.cancel(); // 停止前一段未播完的語音
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'ja-JP';
+        utterance.rate = 0.9; // 稍微放慢讓學習者聽得更清楚
+
+        // 嘗試尋找日語語音包
+        const voices = window.speechSynthesis.getVoices();
+        const jpVoice = voices.find(v => v.lang.includes('ja') || v.lang.includes('JP'));
+        if (jpVoice) {
+          utterance.voice = jpVoice;
+        }
+
+        window.speechSynthesis.speak(utterance);
+      } catch (err) {
+        console.warn('語音播放略過：', err);
+      }
+    }
+
+    function updateTtsBadge(msg) {
+      const badge = document.getElementById('tts-status-badge');
+      if (badge) badge.textContent = msg;
+    }
+
+    /**
+     * 5. 分頁切換邏輯
+     */
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      clearTimeout(state.autoNextTimer);
+
+      // 更新頂部按鈕樣式
+      const tabs = ['chart', 'kana', 'vocab'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        const ctrl = document.getElementById(`controls-${t}`);
+        if (t === tabName) {
+          btn.className = 'tab-btn py-2.5 px-2 sm:px-4 rounded-xl border border-primary bg-primary text-white font-medium text-sm sm:text-base transition flex items-center justify-center gap-1.5 shadow-sm';
+          ctrl.classList.remove('hidden');
+        } else {
+          btn.className = 'tab-btn py-2.5 px-2 sm:px-4 rounded-xl border border-slate-300 bg-white text-slate-700 font-medium text-sm sm:text-base transition flex items-center justify-center gap-1.5 hover:bg-slate-50 cursor-pointer';
+          ctrl.classList.add('hidden');
+        }
+      });
+
+      // 切換主畫面視圖
+      const viewChart = document.getElementById('view-chart');
+      const viewQuiz = document.getElementById('view-quiz');
+
+      if (tabName === 'chart') {
+        viewChart.classList.remove('hidden');
+        viewQuiz.classList.add('hidden');
+        renderChart();
+      } else {
+        viewChart.classList.add('hidden');
+        viewQuiz.classList.remove('hidden');
+        if (tabName === 'kana') {
+          startKanaQuiz();
+        } else {
+          startVocabQuiz();
+        }
+      }
+    }
+
+    /**
+     * 6. 模式一：渲染互動式五十音表
+     */
+    function renderChart() {
+      const displayMode = document.getElementById('chart-display-mode').value;
+      const category = document.getElementById('chart-category').value;
+      const grid = document.getElementById('kana-chart-grid');
+      const title = document.getElementById('chart-title');
+
+      title.textContent = category === 'seion'
+        ? '模式一：五十音表（基本清音）'
+        : '模式一：五十音表（濁音・半濁音）';
+
+      const filtered = KANA_DATA.filter(item => item.type === category);
+      const maxRow = category === 'seion' ? 10 : 4;
+
+      grid.innerHTML = '';
+
+      for (let r = 0; r <= maxRow; r++) {
+        for (let c = 0; c < 5; c++) {
+          const item = filtered.find(k => k.row === r && k.col === c);
+
+          if (!item) {
+            // 空白格（如 や行 的 yi, ye）
+            const emptyCell = document.createElement('div');
+            emptyCell.className = 'rounded-xl bg-slate-50/70 border border-dashed border-slate-200 min-h-[72px] sm:min-h-[84px]';
+            grid.appendChild(emptyCell);
+            continue;
+          }
+
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'kana-cell rounded-xl border border-slate-200 bg-white hover:border-primary/60 p-2 sm:p-3 flex flex-col items-center justify-center min-h-[72px] sm:min-h-[84px] cursor-pointer shadow-2xs';
+
+          let mainTextHtml = '';
+          if (displayMode === 'both') {
+            mainTextHtml = `
+              <div class="jp-font flex items-baseline gap-1.5">
+                <span class="text-xl sm:text-2xl font-bold text-slate-800">${item.hira}</span>
+                <span class="text-sm sm:text-base font-medium text-slate-400">${item.kata}</span>
+              </div>
+            `;
+          } else if (displayMode === 'hira') {
+            mainTextHtml = `<div class="jp-font text-2xl sm:text-3xl font-bold text-slate-800">${item.hira}</div>`;
+          } else {
+            mainTextHtml = `<div class="jp-font text-2xl sm:text-3xl font-bold text-slate-800">${item.kata}</div>`;
+          }
+
+          cell.innerHTML = `
+            ${mainTextHtml}
+            <span class="text-xs sm:text-sm font-medium text-primary mt-1">${item.romaji}</span>
+          `;
+
+          cell.onclick = () => {
+            // 視覺高亮回饋
+            document.querySelectorAll('.kana-cell.speaking').forEach(el => el.classList.remove('speaking'));
+            cell.classList.add('speaking');
+            setTimeout(() => cell.classList.remove('speaking'), 600);
+            // 播放語音（選配）
+            speakJapanese(item.hira);
+          };
+
+          grid.appendChild(cell);
+        }
+      }
+    }
+
+    /**
+     * 7. 洗牌工具函式 (Fisher-Yates Shuffle)
+     */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /**
+     * 8. 模式二：啟動假名四選一測驗
+     */
+    function startKanaQuiz() {
+      clearTimeout(state.autoNextTimer);
+      state.quizMode = 'kana';
+
+      const questionType = document.getElementById('kana-question-type').value;
+      const scriptWrapper = document.getElementById('kana-script-wrapper');
+      const script = document.getElementById('kana-script').value;
+      const range = document.getElementById('kana-range').value;
+      const count = parseInt(document.getElementById('kana-count').value, 10);
+
+      // 若為「平片假名對照」題型，隱藏「文字」下拉選單（因為固定是平片互換）
+      if (questionType === 'kana-pair') {
+        scriptWrapper.classList.add('opacity-40', 'pointer-events-none');
+      } else {
+        scriptWrapper.classList.remove('opacity-40', 'pointer-events-none');
+      }
+
+      // 篩選題庫範圍
+      let pool = KANA_DATA;
+      if (range === 'seion') pool = KANA_DATA.filter(k => k.type === 'seion');
+      if (range === 'dakuon') pool = KANA_DATA.filter(k => k.type === 'dakuon');
+
+      // 生成指定題數
+      const generated = [];
+      let shuffledPool = shuffleArray(pool);
+
+      for (let i = 0; i < count; i++) {
+        if (shuffledPool.length === 0) shuffledPool = shuffleArray(pool);
+        const target = shuffledPool.pop();
+
+        // 決定題目與選項顯示形式
+        let promptMain = '';
+        let promptInstruction = '';
+        let targetOptionText = '';
+        let optionScript = script;
+        if (script === 'mixed') {
+          optionScript = Math.random() < 0.5 ? 'hira' : 'kata';
+        }
+
+        if (questionType === 'romaji-to-kana') {
+          promptInstruction = '看羅馬拼音，選出正確的假名';
+          promptMain = target.romaji;
+          targetOptionText = optionScript === 'hira' ? target.hira : target.kata;
+        } else if (questionType === 'kana-pair') {
+          const askHira = Math.random() < 0.5;
+          promptInstruction = askHira ? '看平假名，選出對應的片假名' : '看片假名，選出對應的平假名';
+          promptMain = askHira ? target.hira : target.kata;
+          targetOptionText = askHira ? target.kata : target.hira;
+          optionScript = askHira ? 'kata' : 'hira';
+        } else {
+          // audio-to-kana（原版聽力模式 + 靜音救援）
+          promptInstruction = '聽發音，選出正確的假名';
+          promptMain = '';
+          targetOptionText = optionScript === 'hira' ? target.hira : target.kata;
+        }
+
+        // 挑選 3 個不重複的干擾選項（排除同發音字如 じ/ぢ）
+        const distractors = shuffleArray(
+          pool.filter(k => k.romaji !== target.romaji && k.hira !== target.hira)
+        ).slice(0, 3);
+
+        const rawOptions = shuffleArray([target, ...distractors]).map(opt => {
+          const text = optionScript === 'hira' ? opt.hira : opt.kata;
+          return {
+            text: text,
+            romaji: opt.romaji,
+            hira: opt.hira,
+            kata: opt.kata,
+            isCorrect: opt.hira === target.hira
+          };
+        });
+
+        generated.push({
+          mode: 'kana',
+          questionType,
+          instruction: promptInstruction,
+          promptMain,
+          targetKana: target.hira,
+          targetKata: target.kata,
+          targetRomaji: target.romaji,
+          targetAnswerText: targetOptionText,
+          options: rawOptions
+        });
+      }
+
+      state.questions = generated;
+      state.currentIndex = 0;
+      state.score = 0;
+      state.wrongList = [];
+
+      document.getElementById('quiz-title').textContent = '模式二：假名四選一';
+      document.getElementById('quiz-active-area').classList.remove('hidden');
+      document.getElementById('quiz-result-area').classList.add('hidden');
+
+      renderCurrentQuestion();
+    }
+
+    /**
+     * 9. 模式三：啟動詞彙四選一測驗
+     */
+    function startVocabQuiz() {
+      clearTimeout(state.autoNextTimer);
+      state.quizMode = 'vocab';
+
+      const category = document.getElementById('vocab-category').value;
+      const questionType = document.getElementById('vocab-question-type').value;
+      const hintMode = document.getElementById('vocab-hint-mode').value;
+      const count = parseInt(document.getElementById('vocab-count').value, 10);
+
+      // 依所選分類篩選詞彙池
+      const pool = category === 'all'
+        ? VOCAB_DATA
+        : VOCAB_DATA.filter(v => v.category === category);
+
+      const generated = [];
+      let shuffledPool = shuffleArray(pool);
+
+      for (let i = 0; i < count; i++) {
+        if (shuffledPool.length === 0) shuffledPool = shuffleArray(pool);
+        const target = shuffledPool.pop();
+
+        // 優先從同分類挑選干擾項，增加辨識挑戰度；若不足則從全題庫補足
+        let distractorSource = pool.filter(v => v.jp !== target.jp);
+        if (distractorSource.length < 3) {
+          distractorSource = VOCAB_DATA.filter(v => v.jp !== target.jp);
+        }
+        const distractors = shuffleArray(distractorSource).slice(0, 3);
+
+        const isJpToZh = questionType === 'jp-to-zh';
+        const instruction = isJpToZh
+          ? '看日文詞彙，選出正確的中文意思'
+          : '看中文意思，選出正確的日文詞彙';
+
+        const options = shuffleArray([target, ...distractors]).map(opt => ({
+          text: isJpToZh ? opt.zh : opt.jp,
+          subText: (!isJpToZh && hintMode === 'show') ? opt.romaji : '',
+          jp: opt.jp,
+          romaji: opt.romaji,
+          zh: opt.zh,
+          isCorrect: opt.jp === target.jp
+        }));
+
+        generated.push({
+          mode: 'vocab',
+          questionType,
+          hintMode,
+          instruction,
+          promptMain: isJpToZh ? target.jp : target.zh,
+          promptSub: (isJpToZh && hintMode === 'show') ? target.romaji : '',
+          targetJp: target.jp,
+          targetRomaji: target.romaji,
+          targetZh: target.zh,
+          targetAnswerText: isJpToZh ? target.zh : target.jp,
+          options
+        });
+      }
+
+      state.questions = generated;
+      state.currentIndex = 0;
+      state.score = 0;
+      state.wrongList = [];
+
+      document.getElementById('quiz-title').textContent = '模式三：詞彙四選一';
+      document.getElementById('quiz-active-area').classList.remove('hidden');
+      document.getElementById('quiz-result-area').classList.add('hidden');
+
+      renderCurrentQuestion();
+    }
+
+    /**
+     * 10. 渲染當前題目畫面
+     */
+    function renderCurrentQuestion() {
+      state.answered = false;
+      const q = state.questions[state.currentIndex];
+      const total = state.questions.length;
+
+      // 更新進度與分數標籤
+      document.getElementById('quiz-progress-badge').textContent = `${state.currentIndex + 1} / ${total} 題`;
+      document.getElementById('quiz-score-badge').textContent = `答對 ${state.score} 題`;
+
+      // 隱藏上一題的回饋列
+      const feedbackBar = document.getElementById('feedback-bar');
+      feedbackBar.classList.add('hidden');
+
+      // 設定題目提示框內容
+      document.getElementById('prompt-instruction').textContent = q.instruction;
+      const mainDisplay = document.getElementById('prompt-main-display');
+      const actionsArea = document.getElementById('prompt-actions');
+      const subnote = document.getElementById('prompt-subnote');
+
+      mainDisplay.innerHTML = '';
+      actionsArea.innerHTML = '';
+
+      if (q.mode === 'kana') {
+        if (q.questionType === 'romaji-to-kana') {
+          // 靜音推薦模式：顯示大字羅馬拼音 + 選配小發音鈕
+          mainDisplay.innerHTML = `
+            <div class="text-4xl sm:text-5xl font-bold text-primary tracking-wide py-1">
+              ${q.promptMain}
+            </div>
+          `;
+          actionsArea.innerHTML = `
+            <button type="button" onclick="speakJapanese('${q.targetKana}')"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium shadow-2xs transition cursor-pointer">
+              <span>🔊 輔助發音</span>
+            </button>
+          `;
+          subnote.textContent = '靜音友善模式：無需聲音，直接根據羅馬拼音作答。';
+        } else if (q.questionType === 'kana-pair') {
+          // 平片假名對照模式
+          mainDisplay.innerHTML = `
+            <div class="jp-font text-4xl sm:text-5xl font-bold text-slate-800 py-1">
+              ${q.promptMain}
+            </div>
+            <div id="silent-hint-text" class="hidden text-sm font-bold text-primary mt-1">
+              羅馬拼音：${q.targetRomaji}
+            </div>
+          `;
+          actionsArea.innerHTML = `
+            <button type="button" onclick="toggleSilentHint()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium shadow-2xs transition cursor-pointer">
+              <span>👁️ 顯示拼音提示</span>
+            </button>
+            <button type="button" onclick="speakJapanese('${q.targetKana}')"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium shadow-2xs transition cursor-pointer">
+              <span>🔊 輔助發音</span>
+            </button>
+          `;
+          subnote.textContent = '靜音友善模式：訓練平假名與片假名的字形轉換。';
+        } else {
+          // 原版聽發音模式 + 靜音救援按鈕
+          mainDisplay.innerHTML = `
+            <div id="silent-hint-text" class="hidden text-3xl sm:text-4xl font-bold text-primary py-1">
+              ${q.targetRomaji}
+            </div>
+          `;
+          actionsArea.innerHTML = `
+            <button type="button" onclick="speakJapanese('${q.targetKana}')"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm sm:text-base font-medium shadow-sm transition cursor-pointer">
+              <span>🔊 播放／重播發音</span>
+            </button>
+            <button type="button" onclick="toggleSilentHint()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-medium transition cursor-pointer">
+              <span>👁️ 靜音提示（看拼音）</span>
+            </button>
+          `;
+          subnote.textContent = '若處於安靜環境無法開聲音，可點擊「靜音提示」顯示羅馬拼音。';
+        }
+      } else {
+        // 模式三：詞彙題目
+        const isJpPrompt = q.questionType === 'jp-to-zh';
+        mainDisplay.innerHTML = `
+          <div class="${isJpPrompt ? 'jp-font text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'} font-bold text-slate-800 py-1">
+            ${q.promptMain}
+          </div>
+          ${q.promptSub ? `<div class="text-sm sm:text-base font-medium text-primary">${q.promptSub}</div>` : ''}
+          <div id="silent-hint-text" class="hidden text-sm font-bold text-primary mt-1">
+            讀音提示：${q.targetRomaji}
+          </div>
+        `;
+        actionsArea.innerHTML = `
+          ${q.hintMode === 'hide' ? `
+            <button type="button" onclick="toggleSilentHint()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium shadow-2xs transition cursor-pointer">
+              <span>👁️ 顯示讀音提示</span>
+            </button>
+          ` : ''}
+          <button type="button" onclick="speakJapanese('${q.targetJp}')"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium shadow-2xs transition cursor-pointer">
+            <span>🔊 唸出日文詞彙</span>
+          </button>
+        `;
+        subnote.textContent = '靜音環境可直接閱讀題目作答；需要時可點擊聆聽發音。';
+      }
+
+      // 渲染 2x2 四選一選項卡片
+      const optionsGrid = document.getElementById('options-grid');
+      optionsGrid.innerHTML = '';
+
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = `option-btn-${idx}`;
+        btn.className = 'option-card w-full rounded-2xl border border-slate-200 bg-white hover:border-primary/70 hover:bg-slate-50/60 py-6 px-3 sm:py-8 sm:px-4 flex flex-col items-center justify-center min-h-[105px] sm:min-h-[125px] cursor-pointer shadow-2xs';
+
+        const isLargeJp = (q.mode === 'kana') || (q.mode === 'vocab' && q.questionType === 'zh-to-jp');
+        btn.innerHTML = `
+          <span class="${isLargeJp ? 'jp-font text-3xl sm:text-4xl' : 'text-xl sm:text-2xl'} font-bold text-slate-800">
+            ${opt.text}
+          </span>
+          ${opt.subText ? `<span class="text-xs sm:text-sm text-slate-400 mt-1">${opt.subText}</span>` : ''}
+        `;
+
+        btn.onclick = () => handleSelectOption(idx);
+        optionsGrid.appendChild(btn);
       });
     }
 
-    lines.push(`--------------------`);
-    lines.push(`📜 消費明細：`);
-    appData.expenses.forEach(e => {
-      const payerText = e.payers
-        ? e.payers.map(p => `${p.name}出$${p.paid}`).join("+")
-        : `${e.payer}先付`;
-      lines.push(`• ${e.title} $${e.amount}（${payerText} / ${e.splitters.length}人分）`);
-    });
-
-    const fullText = lines.join("\n");
-    const btn = document.getElementById("copyBtn");
-
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(fullText)
-        .then(() => showCopyFeedback(btn, true, fullText))
-        .catch(() => {
-          const ok = fallbackCopyText(fullText);
-          showCopyFeedback(btn, ok, fullText);
-        });
-    } else {
-      const ok = fallbackCopyText(fullText);
-      showCopyFeedback(btn, ok, fullText);
+    /**
+     * 切換顯示靜音拼音提示
+     */
+    function toggleSilentHint() {
+      const hintEl = document.getElementById('silent-hint-text');
+      if (hintEl) {
+        hintEl.classList.toggle('hidden');
+      }
     }
-  }
 
-  loadState();
-  renderAll();
-</script>
+    /**
+     * 11. 處理使用者點選答案
+     */
+    function handleSelectOption(selectedIndex) {
+      if (state.answered) return;
+      state.answered = true;
+
+      const q = state.questions[state.currentIndex];
+      const selectedOpt = q.options[selectedIndex];
+      const isCorrect = selectedOpt.isCorrect;
+
+      // 更新選項按鈕外觀（正確綠框、錯誤紅框）
+      q.options.forEach((opt, idx) => {
+        const btn = document.getElementById(`option-btn-${idx}`);
+        btn.disabled = true;
+        btn.classList.remove('cursor-pointer', 'hover:border-primary/70', 'hover:bg-slate-50/60');
+
+        if (opt.isCorrect) {
+          btn.className = 'option-card w-full rounded-2xl border-2 border-emerald-500 bg-emerald-50 py-6 px-3 sm:py-8 sm:px-4 flex flex-col items-center justify-center min-h-[105px] sm:min-h-[125px]';
+        } else if (idx === selectedIndex && !isCorrect) {
+          btn.className = 'option-card w-full rounded-2xl border-2 border-rose-500 bg-rose-50 py-6 px-3 sm:py-8 sm:px-4 flex flex-col items-center justify-center min-h-[105px] sm:min-h-[125px]';
+        } else {
+          btn.classList.add('opacity-50');
+        }
+      });
+
+      // 設定即時回饋列內容
+      const feedbackBar = document.getElementById('feedback-bar');
+      const feedbackIcon = document.getElementById('feedback-icon');
+      const feedbackText = document.getElementById('feedback-text');
+      const feedbackDetail = document.getElementById('feedback-detail');
+      const nextBtn = document.getElementById('next-question-btn');
+
+      feedbackBar.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-rose-50', 'border-rose-200', 'text-rose-900');
+
+      const detailSummary = q.mode === 'kana'
+        ? `平假名「${q.targetKana}」・片假名「${q.targetKata}」・發音：${q.targetRomaji}`
+        : `日文「${q.targetJp}」（${q.targetRomaji}）＝ ${q.targetZh}`;
+
+      if (isCorrect) {
+        state.score++;
+        document.getElementById('quiz-score-badge').textContent = `答對 ${state.score} 題`;
+        feedbackBar.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+        feedbackIcon.textContent = '✅';
+        feedbackText.textContent = '答對了！';
+        feedbackDetail.textContent = detailSummary;
+      } else {
+        state.wrongList.push(q);
+        feedbackBar.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+        feedbackIcon.textContent = '❌';
+        feedbackText.textContent = `答錯了，正確答案是「${q.targetAnswerText}」`;
+        feedbackDetail.textContent = detailSummary;
+      }
+
+      const isLast = state.currentIndex >= state.questions.length - 1;
+      nextBtn.textContent = isLast ? '查看成績結果 ➔' : '下一題 ➔';
+
+      // 答對時自動在 1.1 秒後進入下一題（流暢刷題體驗）；答錯則停留讓使用者看清楚解析
+      if (isCorrect) {
+        state.autoNextTimer = setTimeout(() => {
+          nextQuestion();
+        }, 1100);
+      }
+    }
+
+    /**
+     * 12. 前往下一題或顯示結算畫面
+     */
+    function nextQuestion() {
+      clearTimeout(state.autoNextTimer);
+      if (state.currentIndex < state.questions.length - 1) {
+        state.currentIndex++;
+        renderCurrentQuestion();
+      } else {
+        showResultScreen();
+      }
+    }
+
+    /**
+     * 13. 顯示測驗結算與錯題複習
+     */
+    function showResultScreen() {
+      document.getElementById('quiz-active-area').classList.add('hidden');
+      document.getElementById('quiz-result-area').classList.remove('hidden');
+
+      const total = state.questions.length;
+      const accuracy = Math.round((state.score / total) * 100);
+
+      document.getElementById('result-score-text').textContent = `${state.score} / ${total} 題`;
+
+      let comment = '繼續加油，多練習幾次就會越來越熟練！';
+      if (accuracy === 100) comment = '太神啦！全部答對，滿分通關！';
+      else if (accuracy >= 80) comment = '表現非常優秀，已經掌握大部分內容了！';
+      else if (accuracy >= 60) comment = '不錯喔，把下面的錯題再複習一下就更穩了！';
+
+      document.getElementById('result-accuracy-text').textContent = `正確率 ${accuracy}% — ${comment}`;
+
+      // 渲染錯題列表
+      const wrongSection = document.getElementById('wrong-answers-section');
+      const wrongListEl = document.getElementById('wrong-answers-list');
+      wrongListEl.innerHTML = '';
+
+      if (state.wrongList.length === 0) {
+        wrongSection.classList.add('hidden');
+      } else {
+        wrongSection.classList.remove('hidden');
+        state.wrongList.forEach(item => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'text-left rounded-xl border border-slate-200 bg-white hover:border-primary p-3.5 flex items-center justify-between gap-2 transition cursor-pointer';
+
+          if (item.mode === 'kana') {
+            card.innerHTML = `
+              <div>
+                <div class="jp-font text-lg font-bold text-slate-800">${item.targetKana} / ${item.targetKata}</div>
+                <div class="text-xs text-slate-500">羅馬拼音：<span class="font-bold text-primary">${item.targetRomaji}</span></div>
+              </div>
+              <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">🔊 聽發音</span>
+            `;
+            card.onclick = () => speakJapanese(item.targetKana);
+          } else {
+            card.innerHTML = `
+              <div>
+                <div class="jp-font text-base font-bold text-slate-800">${item.targetJp} <span class="text-xs font-normal text-primary">(${item.targetRomaji})</span></div>
+                <div class="text-xs text-slate-600">中文意思：${item.targetZh}</div>
+              </div>
+              <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">🔊 聽發音</span>
+            `;
+            card.onclick = () => speakJapanese(item.targetJp);
+          }
+
+          wrongListEl.appendChild(card);
+        });
+      }
+    }
+
+    function restartCurrentQuiz() {
+      if (state.quizMode === 'kana') {
+        startKanaQuiz();
+      } else {
+        startVocabQuiz();
+      }
+    }
+
+    // 頁面載入完成後，預先載入語音清單並啟動預設分頁（② 假名四選一）
+    window.onload = function () {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
+      switchTab('kana');
+    };
+  </script>
 </body>
 </html>
